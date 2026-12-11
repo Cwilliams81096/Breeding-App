@@ -101,3 +101,355 @@ if(r.status==='Chicks'&&r.hatch&&Number(r.ringDays)>0)el('small','Ringing due in
 show(0);
 })();
 </script>
+
+<script>
+(function(){
+const oldShow=show;
+const species=['Blue caps','Hecks','Gouldians','Sydneys','Bengalese','Firetails'];
+const opening={'Blue caps':0,Hecks:4,Gouldians:2,Sydneys:0,Bengalese:1,Firetails:0};
+
+const css=document.createElement('style');
+css.textContent=`
+:root{color-scheme:dark}
+body{background:#111!important;color:#eee!important}
+h1,h2,h3,strong{color:#d4af67}
+nav{background:#111!important}
+article,button,input,select,textarea{
+background:#222!important;
+color:#eee!important;
+border-color:#514630!important}
+article{border-radius:10px;padding:10px;margin:7px 0}
+small,summary{color:#bbb}
+.quick{display:flex;gap:4px}
+.quick button{flex:1;font-size:13px;padding:10px 3px}
+.quick .active{background:#d4af67!important;color:#111!important}
+.goldpanel{background:#1b1b1b;border:1px solid #514630;border-radius:12px;padding:12px;margin:10px 0}
+.goldline{display:flex;justify-content:space-between;gap:12px;margin:9px 0;font-size:14px}
+.goldline strong{text-align:right}
+.goldgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.goldtile{background:#292929;border-radius:8px;padding:12px 4px;text-align:center}
+.goldtile strong{display:block;font-size:25px}
+.goldtile small{font-size:11px}
+.goldbar{height:6px;background:#d4af67;border-radius:5px;margin-bottom:12px}
+.goldpanel h3{font-size:16px;margin:14px 0 8px}
+.golddate{display:block;margin:5px 0;font-size:12px}
+.goldfoster{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:6px;padding:6px 0;font-size:13px}
+.goldfoster button{color:#d4af67!important}
+`;
+document.head.append(css);
+
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const valid=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s));
+const offset=(s,n)=>{
+if(!valid(s))return '';
+const d=new Date(s+'T12:00:00');
+d.setDate(d.getDate()+n);
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+const fmt=s=>valid(s)?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Not recorded';
+const days=s=>valid(s)?Math.round((Date.parse(today())-Date.parse(s))/86400000):null;
+const num=v=>Math.max(0,Number(v)||0);
+const records=()=>Object.entries(data.cages).filter(([n])=>+n>=34&&+n<=65);
+const fertile=r=>r.fertility?r.fertility==='Fertile':/\bfertile\b/i.test(r.notes||'')&&!/infertile|not fertile/i.test(r.notes||'');
+
+function identify(r){
+const s=(r.origin||data.cages[r.pair]?.description||'').toLowerCase();
+if(/blue.cap/.test(s))return 'Blue caps';
+if(/heck/.test(s))return 'Hecks';
+if(/ytb|gould/.test(s))return 'Gouldians';
+if(/sydney/.test(s))return 'Sydneys';
+if(/beng/.test(s))return 'Bengalese';
+if(/firetail/.test(s))return 'Firetails';
+return 'Unclassified';
+}
+
+function line(p,k,v){
+const a=el('div',null,p);
+a.className='goldline';
+el('span',k,a);
+el('strong',String(v),a);
+}
+function panel(p){
+const a=el('section',null,p);
+a.className='goldpanel';
+return a;
+}
+function jump(n){
+if(tab!==1)show(1);
+document.getElementById('foster-'+n)?.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function tally(m){
+const totals={...opening,...(data.openingTally||{}),Unclassified:0};
+for(const r of [...data.history,...records().map(x=>x[1])]){
+if(r.status!=='Chicks')continue;
+const k=r.species||identify(r);
+const n=num(r.chicks);
+const mixed=k==='Bengalese'?0:Math.min(n,num(r.bengieChicks??(/2 YTB.*1 Bengalese/i.test(r.notes||'')?1:0)));
+totals[k]=(totals[k]||0)+n-mixed;
+totals.Bengalese+=mixed;
+}
+const p=panel(m);
+el('h2','2026/27 Season Tally',p);
+const total=Object.values(totals).reduce((a,b)=>a+b,0);
+line(p,'Total chicks bred',total);
+for(const [k,v] of Object.entries(totals)){
+if(k==='Unclassified'&&!v)continue;
+line(p,k,v);
+const bar=el('div',null,p);
+bar.className='goldbar';
+bar.style.width=(total?v/total*100:0)+'%';
+}
+const d=el('details',null,p);
+el('summary','Previously bred / manual adjustments',d);
+for(const k of Object.keys(totals).filter(k=>k!=='Unclassified')){
+const l=el('label',k,d);
+const i=el('input',null,l);
+i.type='number';
+i.min=0;
+i.value=data.openingTally?.[k]??opening[k]??0;
+i.onchange=()=>{
+data.openingTally??={...opening};
+data.openingTally[k]=num(i.value);
+save();
+show(3);
+};
+}
+const b=el('button','Add species',d);
+b.onclick=()=>{
+const s=prompt('Species name')?.trim();
+if(s&&!Object.hasOwn(totals,s)){
+data.openingTally??={...opening};
+data.openingTally[s]=0;
+save();
+show(3);
+}
+};
+}
+
+show=function(t){
+if(t===3){
+tab=3;
+const m=document.querySelector('#main');
+m.replaceChildren();
+tally(m);
+return;
+}
+oldShow(t);
+if(t===2)return;
+const m=document.querySelector('#main');
+if(!m)return;
+m.querySelectorAll('.stats,.v3stats,.goldpanel,.bgpanel').forEach(e=>e.remove());
+
+const rows=records();
+const dummy=rows.filter(([n,r])=>r.status==='Sitting'&&r.type==='Dummy');
+const sitting=rows.filter(([n,r])=>r.status==='Sitting'&&r.type!=='Dummy');
+const chicks=rows.filter(([n,r])=>r.status==='Chicks');
+
+const p=panel(m);
+m.prepend(p);
+el('h3','Bengalese foster pairs',p);
+const g=el('div',null,p);
+g.className='goldgrid';
+
+for(const [k,v] of [
+['On dummies',dummy.length],
+['Fertile eggs',sitting.filter(([n,r])=>fertile(r)).length],
+['On chicks',chicks.length]
+]){
+const a=el('div',null,g);
+a.className='goldtile';
+el('strong',String(v),a);
+el('small',k,a);
+}
+line(p,'Total pairs sitting real eggs',sitting.length);
+
+el('h3','Current stock',p);
+line(p,'Eggs incubating',sitting.reduce((s,[n,r])=>s+num(r.eggs),0));
+line(p,'Current chicks',chicks.reduce((s,[n,r])=>s+num(r.chicks),0));
+
+el('h3','Available foster pairs',p);
+if(!dummy.length){
+el('small','No pairs currently on dummy eggs',p);
+}else{
+const h=el('div',null,p);
+h.className='goldfoster';
+for(const s of ['Cage','Sitting since','Days sitting'])el('small',s,h);
+
+dummy.sort((a,b)=>(a[1].dummyStart||a[1].start||'9999').localeCompare(b[1].dummyStart||b[1].start||'9999'));
+
+for(const [n,r] of dummy){
+const a=el('div',null,p);
+a.className='goldfoster';
+const b=el('button',String(n),a);
+b.onclick=()=>jump(n);
+const start=r.dummyStart||r.start;
+el('span',fmt(start),a);
+el('span',days(start)===null?'Unknown':days(start)+' days',a);
+}
+}
+
+el('h3','Gould Mix',p);
+const courses=[...sitting,...chicks]
+.filter(([n,r])=>valid(r.start)&&r.type!=='Dummy')
+.map(([n,r])=>({n,start:offset(r.start,14),end:offset(r.start,20)}));
+
+const now=today();
+const ids=a=>a.map(c=>c.n).join(', ')||'None';
+
+line(p,'Start today',ids(courses.filter(c=>c.start===now)));
+line(p,'Currently receiving',ids(courses.filter(c=>c.start<=now&&c.end>=now)));
+line(p,'Final dose today',ids(courses.filter(c=>c.end===now)));
+line(p,'Upcoming',courses.filter(c=>c.start>now).sort((a,b)=>a.start.localeCompare(b.start)).map(c=>c.n+' ('+fmt(c.start)+')').join(', ')||'None');
+line(p,'Missing incubation date',[...sitting,...chicks].filter(([n,r])=>!valid(r.start)).map(([n])=>n).join(', ')||'None');
+
+el('h3','Expected hatching',p);
+line(p,'Due today',sitting.filter(([n,r])=>offset(r.start,16)===now).map(([n])=>n).join(', ')||'None');
+line(p,'Past expected date',sitting.filter(([n,r])=>valid(r.start)&&offset(r.start,16)<now).map(([n])=>n).join(', ')||'None');
+
+if(t!==1)return;
+
+for(const a of m.querySelectorAll('article')){
+const n=Number(a.querySelector('strong')?.textContent);
+const r=data.cages[n];
+if(!r)continue;
+a.id='foster-'+n;
+
+const current=r.status==='Sitting'&&r.type==='Dummy'?'Dummy':r.status;
+
+for(const b of a.querySelectorAll('.quick button')){
+const v=b.textContent;
+if(v==='Laying'){
+b.remove();
+continue;
+}
+if(v==='Dummy'||v==='Sitting'||v==='Chicks'){
+b.onclick=()=>{
+if(v===current)return;
+
+if(v==='Dummy'){
+if(current==='Chicks'&&!confirm('Archive this brood and start dummy eggs?'))return;
+if(current==='Chicks'){
+data.history.push({...r,cage:n,archived:new Date().toISOString()});
+data.cages[n]={status:'Sitting',type:'Dummy',dummyStart:today(),start:today()};
+}else{
+r.status='Sitting';
+r.type='Dummy';
+r.dummyStart=today();
+r.start=r.dummyStart;
+r.hatch='';
+r.chicks='';
+r.eggs='';
+r.fertility='Not checked';
+}
+}else if(v==='Sitting'){
+let date=r.type==='Dummy'||!valid(r.start)?today():r.start;
+date=prompt('Date real egg incubation began (YYYY-MM-DD). Include time already spent in the incubator.',date);
+if(date===null)return;
+if(!valid(date)){
+alert('Enter a valid date as YYYY-MM-DD');
+return;
+}
+if(current==='Chicks'){
+if(!confirm('Archive the previous brood?'))return;
+data.history.push({...r,cage:n,archived:new Date().toISOString()});
+data.cages[n]={status:'Sitting',type:'Real',start:date};
+}else{
+if(current==='Dummy')r.dummyStart=r.dummyStart||r.start;
+r.status='Sitting';
+r.type='Real';
+r.start=date;
+r.hatch='';
+r.chicks='';
+r.fertility='Not checked';
+if(current==='Dummy')r.eggs='';
+}
+}else{
+r.status='Chicks';
+r.type='Real';
+r.hatch=r.hatch||today();
+}
+save();
+show(1);
+jump(n);
+};
+}
+}
+
+for(const l of a.querySelectorAll('details label')){
+if(/Expected incubation days|Ringing age in days/.test(l.textContent))l.remove();
+}
+for(const s of a.querySelectorAll('small')){
+if(/^(Hatch due in|Ringing due in|Expected hatch:|Gould Mix:)/.test(s.textContent))s.remove();
+}
+
+const d=a.querySelector('details');
+if(!d)continue;
+
+if(r.start&&r.type!=='Dummy'&&['Sitting','Chicks'].includes(r.status)){
+const s=el('small',(r.status==='Sitting'?'Expected hatch: '+fmt(offset(r.start,16))+' | ':'')+'Gould Mix: '+fmt(offset(r.start,14))+' – '+fmt(offset(r.start,20)));
+s.className='golddate';
+d.before(s);
+}
+if(current==='Dummy'){
+const s=el('small','On dummies since '+fmt(r.dummyStart||r.start));
+s.className='golddate';
+d.before(s);
+}
+
+function refresh(){
+show(1);
+const a2=document.getElementById('foster-'+n);
+if(a2?.querySelector('details'))a2.querySelector('details').open=true;
+}
+
+function field(k,label,opts,def){
+const l=el('label',label,d);
+const i=el('select',null,l);
+for(const v of opts)el('option',v,i).value=v;
+i.value=r[k]||def;
+i.onchange=()=>{
+r[k]=i.value;
+save();
+};
+}
+
+if(current==='Sitting'||current==='Chicks'){
+field('species','Species',[...new Set([...species,...Object.keys(data.openingTally||{}),'Unclassified'])],identify(r));
+}
+if(current==='Sitting'){
+field('fertility','Fertility',['Not checked','Fertile','Clear'],fertile(r)?'Fertile':'Not checked');
+}
+if(current==='Chicks'){
+const l=el('label','Bengalese chicks included in total',d);
+const i=el('input',null,l);
+i.type='number';
+i.min=0;
+i.max=num(r.chicks);
+i.value=r.bengieChicks??(/2 YTB.*1 Bengalese/i.test(r.notes||'')?1:0);
+i.onchange=()=>{
+r.bengieChicks=Math.min(num(r.chicks),num(i.value));
+save();
+};
+}
+
+for(const i of d.querySelectorAll('input,select')){
+i.addEventListener('change',()=>{
+if(current==='Dummy'&&i.type==='date'&&i.parentElement.textContent.includes('Incubation started')){
+r.dummyStart=r.start;
+}
+save();
+refresh();
+});
+}
+}
+};
+
+const nav=document.querySelector('nav');
+if(![...nav.querySelectorAll('button')].some(b=>b.textContent==='Season Tally')){
+const b=el('button','Season Tally',nav);
+b.onclick=()=>show(3);
+}
+show(1);
+})();
+</script>
