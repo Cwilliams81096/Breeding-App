@@ -25,3 +25,79 @@ importButton.onclick = () => {
   }
 };
 </script>
+<script>
+(function(){
+const oldShow=show;
+const today=()=>{let d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const css=document.createElement('style');
+css.textContent='.quick{display:flex;gap:3px;margin:5px 0}.quick button{flex:1;padding:9px 2px;font-size:12px}.quick .active{background:#222;color:white;border-color:#222}article{padding:8px;margin:5px 0}.pairrow{display:flex;align-items:center;gap:12px}.pairrow input{flex:1}.stats{font-size:13px;line-height:1.7;margin:8px 0}';
+document.head.append(css);
+show=function(t){
+tab=t;
+if(t===2){oldShow(t);return}
+const m=document.querySelector('#main');
+m.replaceChildren();
+const records=Object.entries(data.cages).filter(([n])=>Number(n)>=34).map(([n,r])=>r);
+el('div','Chicks: '+records.reduce((s,r)=>s+(r.status==='Chicks'?Number(r.chicks)||0:0),0)+' | Sitting: '+records.filter(r=>r.status==='Sitting'&&r.type!=='Dummy').length+' | Empty: '+records.filter(r=>r.status==='Empty').length,m).className='stats';
+el('h2',t?'Foster cages':'Breeding pairs',m);
+for(let n=t?34:1;n<=(t?65:33);n++){
+const r=data.cages[n]??={status:'Not recorded'};
+const a=el('article',null,m);
+if(!t){
+a.className='pairrow';
+el('strong',String(n),a);
+const i=el('input',null,a);
+i.placeholder='Pair description';
+i.value=r.description||'';
+i.oninput=()=>{r.description=i.value;save()};
+continue;
+}
+el('strong',String(n),a);
+const q=el('div',null,a);q.className='quick';
+for(const v of ['Empty','Laying','Dummy','Sitting','Chicks']){
+const b=el('button',v,q);
+const current=r.status==='Sitting'&&r.type==='Dummy'?'Dummy':r.status;
+if(current===v)b.className='active';
+b.onclick=()=>{
+if(v===current)return;
+if(v==='Empty'){
+if(!confirm('Archive this round and empty cage '+n+'?'))return;
+data.history.push({...r,cage:n,archived:new Date().toISOString()});
+data.cages[n]={status:'Empty'};
+}else{
+r.status=v==='Dummy'?'Sitting':v;
+if(v==='Dummy'||v==='Sitting'){
+r.type=v==='Dummy'?'Dummy':'Real';
+if(!r.start||current==='Dummy'||v==='Dummy')r.start=today();
+}
+if(v==='Chicks'&&!r.hatch)r.hatch=today();
+}
+save();show(1);
+};
+}
+const info=el('small',null,a);
+function update(){
+const pair=data.cages[r.pair]?.description;
+info.textContent=[pair||r.origin,r.eggs?r.eggs+' eggs':'',r.chicks?r.chicks+' chicks':'',r.status==='Sitting'&&r.start?'Day '+age(r.start):'',r.status==='Chicks'&&r.hatch?age(r.hatch)+' days old':''].filter(Boolean).join(' · ');
+}
+update();
+const d=el('details',null,a);
+el('summary','Edit details',d);
+const pl=el('label','Breeding pair',d);
+const ps=el('select',null,pl);
+el('option','Not selected',ps).value='';
+for(let j=1;j<=33;j++)el('option',j+' '+(data.cages[j]?.description||''),ps).value=j;
+ps.value=r.pair||'';
+ps.onchange=()=>{r.pair=ps.value;save();update()};
+for(const [label,k,type] of [['Origin / description','origin','text'],['Eggs','eggs','number'],['Chicks','chicks','number'],['Incubation started','start','date'],['Hatch date','hatch','date'],['Notes','notes','text'],['Expected incubation days','incDays','number'],['Ringing age in days','ringDays','number']]){
+const l=el('label',label,d),i=el('input',null,l);
+i.type=type;i.value=r[k]??'';
+i.onchange=()=>{r[k]=i.value;save();update()};
+}
+if(r.status==='Sitting'&&r.type!=='Dummy'&&r.start&&Number(r.incDays)>0)el('small','Hatch due in '+(Number(r.incDays)-age(r.start))+' days',a);
+if(r.status==='Chicks'&&r.hatch&&Number(r.ringDays)>0)el('small','Ringing due in '+(Number(r.ringDays)-age(r.hatch))+' days',a);
+}
+};
+show(0);
+})();
+</script>
