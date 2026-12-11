@@ -2,3 +2,26 @@
 const key='finch-records-v1';let data={cages:{},history:[]},tab=0;try{data=JSON.parse(localStorage.getItem(key))||data}catch(e){};const statuses=['Not recorded','Empty','Laying','Sitting','Chicks'];function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){document.querySelector('#notice').textContent='Storage unavailable. Use Backup before closing.'}}function el(tag,txt,parent){let e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e}function age(s){if(!s)return '';let d=new Date(s+'T00:00:00'),now=new Date();return Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)}function show(t){tab=t;let m=document.querySelector('#main');m.replaceChildren();if(t===2){el('h2','Previous rounds',m);for(let r of [...data.history].reverse()){let a=el('article',null,m);el('strong','Cage '+r.cage,a);el('p',[r.origin,r.status,'Incubation: '+(r.start||'—'),'Hatch: '+(r.hatch||'—'),'Eggs: '+(r.eggs??'—'),'Chicks: '+(r.chicks??'—'),r.notes].filter(Boolean).join(' · '),a)}return}el('h2',t?'Foster cages':'Breeding cages',m);for(let n=t?34:1;n<=(t?65:33);n++){let r=data.cages[n]??={status:'Not recorded'},a=el('article',null,m),row=el('div',null,a);row.className='row';el('strong',String(n),row);let s=el('select',null,row);for(let v of statuses){let o=el('option',v,s);o.value=v}s.value=r.status;s.onchange=()=>{r.status=s.value;save();show(tab)};let info=el('small',null,a);function update(){info.textContent=[r.origin,r.type&&r.status==='Sitting'?r.type+' eggs':'',r.start&&r.status==='Sitting'&&r.type!=='Dummy'?'Incubation day '+age(r.start):'',r.hatch&&r.status==='Chicks'?age(r.hatch)+' days old':''].filter(Boolean).join(' · ')}update();let d=el('details',null,a);el('summary','Record details',d);function field(label,k,type='text',opts){let l=el('label',label,d),i=el(opts?'select':'input',null,l);if(opts){for(let v of opts)el('option',v,i)}else i.type=type;if(type==='number')i.min=0;i.value=r[k]??'';i.onchange=()=>{r[k]=i.value;save();update()}}field('Eggs / chicks from pair','origin');field('Egg type','type','text',['','Dummy','Real']);field('Number of eggs','eggs','number');field('Incubation started (real eggs)','start','date');field('Hatch date (first chick)','hatch','date');field('Number of chicks','chicks','number');field('Notes / additional hatch dates','notes');let b=el('button','Archive round & reset',d);b.onclick=()=>{if(confirm('Save this round to history and empty cage '+n+'?')){data.history.push({...r,cage:n,archived:new Date().toISOString()});data.cages[n]={status:'Empty'};save();show(tab)}}}}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='breeding-backup.json';a.click();URL.revokeObjectURL(a.href)}document.querySelector('#restore').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!v.cages||!Array.isArray(v.history))throw Error();if(confirm('Replace current records with backup?')){data=v;save();show(tab)}}catch(e){alert('Invalid backup')}};save();show(0);
 </script></html>
+
+<script>
+const importButton = document.createElement('button');
+importButton.textContent = 'Paste records';
+document.querySelector('nav').append(importButton);
+importButton.onclick = () => {
+  const raw = prompt('Paste your breeding records here');
+  if (!raw) return;
+  try {
+    const records = JSON.parse(raw);
+    if (!records.cages || !Array.isArray(records.history)) {
+      throw new Error('Invalid records');
+    }
+    if (confirm('Import breeding records?')) {
+      data = records;
+      save();
+      show(0);
+    }
+  } catch (e) {
+    alert('Unable to import records');
+  }
+};
+</script>
