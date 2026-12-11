@@ -453,3 +453,74 @@ b.onclick=()=>show(3);
 show(1);
 })();
 </script>
+
+<script>
+(function(){
+const previous=show;
+const add=(s,n)=>{
+if(!s)return '';
+const d=new Date(s+'T12:00:00');
+if(isNaN(d))return '';
+d.setDate(d.getDate()+n);
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const fmt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Unknown';
+
+show=function(t){
+previous(t);
+if(t===2||t===3)return;
+const m=document.querySelector('#main');
+const p=m.querySelector('.goldpanel,.bgpanel');
+if(!p)return;
+const rows=Object.entries(data.cages).filter(([n,r])=>+n>=34&&+n<=65&&r.type!=='Dummy');
+const courses=rows.filter(([n,r])=>['Sitting','Chicks'].includes(r.status)&&r.start).map(([n,r])=>({
+n,
+start:add(r.start,14),
+end:r.status==='Chicks'&&r.hatch?add(r.hatch,7):add(r.start,23),
+waiting:r.status==='Sitting'||!r.hatch
+}));
+const now=today();
+const ids=a=>a.map(c=>c.n).join(', ')||'None';
+const values={
+'Start today':ids(courses.filter(c=>c.start===now)),
+'Currently receiving':ids(courses.filter(c=>c.start&&c.start<=now&&(c.waiting||c.end>=now))),
+'Final dose today':ids(courses.filter(c=>!c.waiting&&c.end===now)),
+'Upcoming':courses.filter(c=>c.start>now).sort((a,b)=>a.start.localeCompare(b.start)).map(c=>c.n+' ('+fmt(c.start)+')').join(', ')||'None'
+};
+for(const row of p.querySelectorAll('.goldline,.bgline')){
+const k=row.querySelector('span')?.textContent;
+if(Object.hasOwn(values,k))row.querySelector('strong').textContent=values[k];
+}
+const ringing=rows.filter(([n,r])=>r.status==='Chicks'&&r.hatch).map(([n,r])=>({n,date:add(r.hatch,7)}));
+const heading=el('h3','Ringing',p);
+function line(k,v){
+const row=el('div',null,p);
+row.className='goldline bgline';
+el('span',k,row);
+el('strong',v,row);
+}
+line('Due today',ringing.filter(c=>c.date===now).map(c=>c.n).join(', ')||'None');
+line('Past ringing date',ringing.filter(c=>c.date&&c.date<now).map(c=>c.n).join(', ')||'None');
+line('Upcoming',ringing.filter(c=>c.date>now).sort((a,b)=>a.date.localeCompare(b.date)).map(c=>c.n+' ('+fmt(c.date)+')').join(', ')||'None');
+if(t!==1)return;
+for(const a of m.querySelectorAll('article')){
+const n=Number(a.querySelector('strong')?.textContent);
+const r=data.cages[n];
+if(!r||r.type==='Dummy')continue;
+for(const s of a.querySelectorAll('small')){
+if(s.textContent.includes('Gould Mix:')&&r.start){
+const end=r.status==='Chicks'&&r.hatch?add(r.hatch,7):add(r.start,23);
+s.textContent=(r.status==='Sitting'?'Expected hatch: '+fmt(add(r.start,16))+' | ':'')+'Gould Mix: '+fmt(add(r.start,14))+' – '+fmt(end)+(r.status==='Sitting'?' (estimated)':'');
+}
+}
+if(r.status==='Chicks'&&r.hatch){
+const s=el('small','Ringing date: '+fmt(add(r.hatch,7)));
+s.style.display='block';
+a.querySelector('details')?.before(s);
+}
+}
+};
+show(1);
+})();
+</script>
