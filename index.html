@@ -524,3 +524,129 @@ a.querySelector('details')?.before(s);
 show(1);
 })();
 </script>
+
+<script>
+(function(){
+const previousShow=show;
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function add(s,n){
+if(!s)return '';
+const d=new Date(s+'T12:00:00');
+if(isNaN(d.getTime()))return '';
+d.setDate(d.getDate()+n);
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function fmt(s){
+return s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Unknown';
+}
+
+show=function(t){
+previousShow(t);
+if(t===2||t===3)return;
+
+const m=document.querySelector('#main');
+const p=m.querySelector('.goldpanel,.bgpanel');
+if(!p)return;
+
+const now=today();
+const rows=Object.entries(data.cages).filter(([n,r])=>+n>=34&&+n<=65&&r.type!=='Dummy');
+
+const courses=[];
+for(const [n,r] of rows){
+if(r.status==='Chicks'&&r.hatch){
+courses.push({
+n,
+start:add(r.start,14)||add(r.hatch,-2),
+end:add(r.hatch,7),
+waiting:false
+});
+}else if(r.status==='Sitting'&&r.start){
+courses.push({
+n,
+start:add(r.start,14),
+end:add(r.start,23),
+waiting:true
+});
+}
+}
+
+const ids=a=>a.map(c=>c.n).join(', ')||'None';
+const active=courses.filter(c=>c.start&&c.start<=now&&(c.waiting||c.end>=now));
+
+const values={
+'Start today':ids(courses.filter(c=>c.start===now)),
+'Currently receiving':ids(active),
+'Final dose today':ids(courses.filter(c=>!c.waiting&&c.end===now)),
+'Missing incubation date':rows.filter(([n,r])=>r.status==='Sitting'&&!r.start).map(([n])=>n).join(', ')||'None',
+'Upcoming':courses.filter(c=>c.start>now).sort((a,b)=>a.start.localeCompare(b.start)).map(c=>c.n+' ('+fmt(c.start)+')').join(', ')||'None'
+};
+
+const heading=[...p.querySelectorAll('h3')].find(h=>h.textContent==='Gould Mix');
+if(heading){
+heading.textContent='Gould Mix — '+active.length+' pairs';
+let row=heading.nextElementSibling;
+while(row&&row.tagName!=='H3'){
+const k=row.querySelector('span')?.textContent;
+if(Object.hasOwn(values,k)){
+const v=row.querySelector('strong');
+if(v)v.textContent=values[k];
+}
+row=row.nextElementSibling;
+}
+}
+
+const oldRinging=[...p.querySelectorAll('h3')].find(h=>h.textContent==='Ringing');
+if(oldRinging){
+let next=oldRinging.nextElementSibling;
+while(next&&next.tagName!=='H3'){
+const remove=next;
+next=next.nextElementSibling;
+remove.remove();
+}
+oldRinging.remove();
+}
+
+el('h3','Ringing',p);
+const ringing=rows.filter(([n,r])=>r.status==='Chicks'&&r.hatch).map(([n,r])=>({n,date:add(r.hatch,7)}));
+
+function line(k,v){
+const row=el('div',null,p);
+row.className='goldline bgline';
+el('span',k,row);
+el('strong',v,row);
+}
+
+line('Due today',ids(ringing.filter(c=>c.date===now)));
+line('Past ringing date',ids(ringing.filter(c=>c.date<now)));
+line('Upcoming',ringing.filter(c=>c.date>now).sort((a,b)=>a.date.localeCompare(b.date)).map(c=>c.n+' ('+fmt(c.date)+')').join(', ')||'None');
+
+if(t!==1)return;
+
+for(const a of m.querySelectorAll('article')){
+const n=Number(a.querySelector('strong')?.textContent);
+const r=data.cages[n];
+if(!r)continue;
+
+for(const s of a.querySelectorAll('small')){
+if(s.textContent.includes('Gould Mix:')||s.textContent.startsWith('Ringing date:'))s.remove();
+}
+
+const c=courses.find(c=>+c.n===n);
+const d=a.querySelector('details');
+if(c&&d){
+const s=el('small',(c.waiting?'Expected hatch: '+fmt(add(r.start,16))+' | ':'')+'Gould Mix: '+fmt(c.start)+' – '+fmt(c.end)+(c.waiting?' (estimated)':''));
+s.style.display='block';
+d.before(s);
+}
+if(r.status==='Chicks'&&r.hatch&&d){
+const s=el('small','Ringing date: '+fmt(add(r.hatch,7)));
+s.style.display='block';
+d.before(s);
+}
+}
+};
+show(1);
+})();
+</script>
