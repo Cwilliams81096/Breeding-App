@@ -650,3 +650,153 @@ d.before(s);
 show(1);
 })();
 </script>
+
+<script>
+(function(){
+const previous=show;
+const defaults={
+Gouldians:[180,125],
+'Blue caps':[50,90],
+Sydneys:[20,75],
+Hecks:[20,50],
+Firetails:[10,160],
+Bengalese:[20,10]
+};
+
+const money=n=>n.toLocaleString('en-GB',{
+style:'currency',
+currency:'GBP',
+maximumFractionDigits:2,
+minimumFractionDigits:0
+});
+
+const css=document.createElement('style');
+css.textContent=`
+.targettrack{
+height:7px;
+background:#383838;
+border-radius:8px;
+overflow:hidden;
+margin:5px 0 14px
+}
+.targetfill{
+height:100%;
+background:#d4af67;
+border-radius:8px
+}
+.targetsettings{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px
+}
+.targetvalue{color:#d4af67}
+`;
+document.head.append(css);
+
+show=function(t){
+previous(t);
+if(t!==3)return;
+
+const p=document.querySelector('#main .goldpanel');
+if(!p)return;
+
+const rows=[...p.querySelectorAll('.goldline')];
+const counts={};
+
+for(const row of rows){
+const k=row.querySelector('span')?.textContent;
+const v=Number(row.querySelector('strong')?.textContent);
+if(k&&Number.isFinite(v))counts[k]=v;
+}
+
+if(!Object.keys(defaults).every(k=>Object.hasOwn(counts,k)))return;
+
+const settings=data.seasonTargets||{};
+const oldDetails=p.querySelector('details');
+
+const keys=[
+...Object.keys(defaults),
+...Object.keys(counts).filter(k=>k!=='Total chicks bred'&&!Object.hasOwn(defaults,k))
+];
+
+for(const row of rows)row.remove();
+p.querySelectorAll('.goldbar').forEach(x=>x.remove());
+
+const section=document.createElement('div');
+p.insertBefore(section,oldDetails||null);
+
+let count=0,target=0,value=0,potential=0;
+
+const line=(parent,a,b)=>{
+const r=el('div',null,parent);
+r.className='goldline';
+el('span',a,r);
+el('strong',b,r);
+};
+
+const bar=(parent,n,d)=>{
+const track=el('div',null,parent);
+track.className='targettrack';
+const fill=el('div',null,track);
+fill.className='targetfill';
+fill.style.width=(d?Math.min(100,Math.max(0,n/d*100)):0)+'%';
+};
+
+const config=el('details',null,p);
+el('summary','Edit targets and prices',config);
+
+for(const k of keys){
+const [dt,dp]=defaults[k]||[0,0];
+const s=settings[k]||{};
+const n=counts[k]||0;
+const goal=s.target??dt;
+const price=s.price??dp;
+const label=k==='Sydneys'?"Sydney’s":k;
+
+line(section,label,money(n*price));
+line(section,goal?n+' / '+goal+' chicks':n+' chicks',goal?Math.round(n/goal*100)+'%':'No target');
+bar(section,n,goal);
+
+count+=n;
+target+=goal;
+value+=n*price;
+potential+=goal*price;
+
+el('h3',label,config);
+const grid=el('div',null,config);
+grid.className='targetsettings';
+
+for(const [field,title,v] of [
+['target','Chick target',goal],
+['price','Price per bird (£)',price]
+]){
+const l=el('label',title,grid);
+const i=el('input',null,l);
+i.type='number';
+i.min=0;
+i.step=field==='target'?'1':'0.01';
+i.value=v;
+
+i.onchange=()=>{
+const x=Number(i.value);
+if(!Number.isFinite(x)||x<0)return;
+data.seasonTargets??={};
+data.seasonTargets[k]??={};
+data.seasonTargets[k][field]=field==='target'?Math.floor(x):x;
+save();
+show(3);
+document.querySelector('#main .goldpanel details:last-child').open=true;
+};
+}
+}
+
+line(section,'Total chicks bred',count+' / '+target);
+bar(section,count,target);
+line(section,'Current estimated value',money(value));
+line(section,'Target value',money(potential));
+el('small','Estimated value, not sales or profit.',section);
+};
+
+if(tab===3)show(3);
+})();
+</script>
