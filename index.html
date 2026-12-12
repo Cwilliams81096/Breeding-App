@@ -800,3 +800,690 @@ el('small','Estimated value, not sales or profit.',section);
 if(tab===3)show(3);
 })();
 </script>
+<script>
+(function(){
+const previous=show;
+const lines=[
+['Turquoise','blue','red','RH turquoise;RH Geert pastel Blue','Geert RH Blue;Geert BH silver'],
+['OH PB','orange','black','1 Aurelio best;2 Aurelio;3 Jose Luis big;4 Jose Luis straight back;5 Geert big head;6 Geert straight back;7 2026 Aurelio 244;8 2026 Aurelio 245;9 2026 Aurelio 221','1 Aurelio best;8 Aurelio;4 Mine 2026;5 YTB 2026 (OH);2 Jose Luis;6 Jose Luis;7 Geert original;3 Aurelio 2026 246;9 Geert bad mask'],
+['OH WB','orange','green','2 Aurelio;1 Jose Luis;3 Geert WB;4 Geert PB Split WB','1 Jose Luis;1 2026;4 2026;3 2026 220 (pb line);2 2026 219 (pb line);2 Dodgy wing hen'],
+['BH PB','black','blue','1 Javier Blue A91;2 Waqar BH YTB split;5 BH PB Blue Geert;3 Aurelio split blue;4 Geert BH PB split blue','2 Ahmad YTB;3 Geert Blue;1 Waqar Green sp blue;4 Blue 2026;5 Jose Luis Green;1 Jose Luis Green'],
+['BH WB','black','green','1 Geert YTB;3 Geert split blue;2 2026 YTB','1 Dave;1 Phil;4 2026;2 Geert;3 José Luis blue;3 2026 Geert/Dave YTB'],
+['RH PB','red','pink','1 Jose Luis;3 Green pastel original;4 blue Geert;5 Green pastel Geert;2 Geert','2 Waqar;1 Geert RH PB top;4 RH 2026;5 BH RH line YTB 181;3 RH PB Geert'],
+['Green Pastel','green','yellow','1 Geert Original YTB;2 Geert DF yellow','1 original hen YTB;2 BH YTB;2 Geert pastel hen;1 Geert BH PB'],
+['Ivory / Sea Green','blue','orange','WB Aurelio borrow;PB Aurelio (small)','WB Ivory;PB Ivory;Pastel Ivory'],
+['Satin','brown','yellow','1 RH original;2 BH blue cinnamon split;3 cinnamon blue poss sp;4 cinnamon blue poss sp','2 Waqar split blue;1 BH Andy;3 Blue satin;4 Blue satin']
+];
+
+const historic=[
+['Satin','brown','yellow'],
+['Brown / Grey','brown','grey'],
+['RH PB','red','pink'],
+['OH PB','black','orange'],
+['Purple / Pink','purple','pink'],
+['Blue / Grey','blue','grey'],
+['Green Pastel','green','yellow'],
+['Blue / Brown','blue','brown'],
+['BH WB','black','green'],
+['OH WB','green','orange'],
+['BH PB','black','blue'],
+['Yellow / Blue','yellow','blue']
+];
+
+const raw=`126|0|D|satin - YTB split satin x yellow Bruno
+127|0||green - YTB split satin x yellow Bruno
+128,129,140,141|1||pastel ivory - silver cock x yellow hen
+139,142|1|D|pastel ivory - silver cock x yellow hen
+130,131,132,154,155,160,161,164,165|2||green Dave cock Waqar hen
+133|2||green Dave cock Waqar hen OH
+134|3||green Javier OH cock Ahmad BH hen
+143|3|D|green Javier cock dodgy wing hen WB
+144|3||green Javier cock dodgy wing hen WB
+145|4||green pastel lilac cock YTB yellow cock
+148|4|D|yellow lilac cock YTB yellow hen
+149,150|5||green from sea green x ivory
+156|6||green pastel from DF YTB x my BH hen
+184|6||green pastel from DF YTB x my hen
+159,199,200|6|D|green pastel from DF YTB x my BH hen
+168|6|D|yellow from Geert green pastel pair
+169,170|6||yellow from Geert green pastel pair
+171,185,205,206,233|7||blue satin from blue cinnamon pair
+172|2|D|yellow DF from green pastel pair
+173|2||green pastel from green pastel pair
+174,175,201|6||yellow from DF YTB x my BH hen
+176|6|D|yellow from DF YTB x my BH hen
+177,178,179,180,195,197,213|2||green from RH Dave x Waqar
+196|2|D|green from RH Dave x Waqar
+198|2|U|green from RH Dave x Waqar
+182,183|7||blue cinnamon poss split satin
+186,188|6||dilute from green pastel pair
+187|6|D|yellow from green pastel pair
+189,193,218|8|D|green from Geert pair
+191,192,194,216,217|8||green from Geert pair
+190,214,215,237|9||green from Aurelio x dodgy wing
+234|9|D|green from Aurelio x dodgy wing
+202|6|D|green pastel from DF YTB x my BH hen dodgy chick
+203|6|U|green from Geert green pastel pair
+204|6||green from Geert green pastel pair
+207,228|7|D|blue cinnamon poss split satin from blue cinnamon pair
+229|7||blue cinnamon poss split satin from blue cinnamon pair
+208,210|2|D|yellow from green pastel Geert x mine
+209,211,212|2||yellow from green pastel Geert x mine
+219,220,221|3||good Aurelio died x Ahmad YTB or Waqar x Geert
+223|9|D|silver from DF yellow x blue Geert
+224|9||yellow split blue from DF yellow x blue Geert
+225,243|9||yellow from DF yellow x blue Geert
+226|9||silver from DF yellow x blue weak
+235|2||yellow from RH pastel pair
+236|2||green from RH pastel pair
+222,231|3||green from Waqar x Geert
+232|3|D|green from pure Aurelio line
+230|10||blue from Geert split cock and blue hen
+241|9|D|yellow from DF yellow x blue Geert
+242|9||silver from DF yellow x blue Geert
+244,245,246,247|3||green from Aurelio x Ahmad YTB; one of these four is from OH Waqar x OH Geert
+248,250|8|D|green from Geert cock Dave hen
+251,252|8||green from Geert cock Dave hen
+253|11|D|green cinnamon assumed cock split satin from blue cinnamon cock x satin split blue hen Xavier
+254|11||blue satin from cinnamon blue cock x satin split blue hen Xavier`;
+
+function parse(s){
+const m=s.match(/^(\d+) (.*)$/);
+return {pair:m?m[1]:'',name:m?m[2]:s};
+}
+
+function init(){
+let changed=false;
+
+if(!data.bloodPlanner){
+data.bloodPlanner=lines.map(l=>({
+name:l[0],
+m:l[3].split(';').map(parse),
+f:l[4].split(';').map(parse)
+}));
+changed=true;
+}
+
+if(!data.chickRegister){
+data.chickRegister=raw.split('\n').flatMap(s=>{
+const [rings,line,status,description]=s.split('|');
+return rings.split(',').map(ring=>({
+year:2026,
+ring,
+line:+line,
+status:status==='D'?'Deceased':status==='U'?'Uncertain':'Alive',
+description,
+father:'',
+mother:''
+}));
+});
+
+data.chickRegister.push(
+{
+year:2027,
+ring:'2',
+line:1,
+status:'Alive',
+description:'Green, possibly split ivory',
+father:'Small ivory Aurelio cock',
+mother:'Big YTB hen'
+},
+{
+year:2027,
+ring:'5',
+line:7,
+status:'Alive',
+description:'Yellow, possibly yellow ivory',
+father:'Ivory cock',
+mother:'Ivory hen (sold to Waqar)'
+}
+);
+changed=true;
+}
+
+if(changed)save();
+}
+
+const css=el('style',null,document.head);
+css.textContent=`
+.bp-dot{
+display:inline-block;
+width:30px;
+height:30px;
+border:1px solid #888;
+border-radius:50%;
+flex:none;
+vertical-align:middle;
+margin-right:7px
+}
+.bp-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px
+}
+.bp-bird{
+font-size:13px;
+padding:7px 0;
+border-bottom:1px solid #393939;
+overflow-wrap:anywhere
+}
+.bp-pair{
+color:#d4af67;
+font-weight:bold;
+margin-right:6px
+}
+.bp-track{
+height:9px;
+background:#333;
+border-radius:8px;
+overflow:hidden
+}
+.bp-fill{
+height:100%;
+background:#d4af67;
+border-radius:8px
+}
+.bp-line{
+display:grid;
+grid-template-columns:36px 105px 1fr 28px;
+align-items:center;
+gap:5px;
+margin:9px 0;
+font-size:12px
+}
+.bp-form input,.bp-form select{
+width:100%;
+box-sizing:border-box
+}
+.bp-gold{
+background:#d4af67!important;
+color:#111!important
+}
+.bp-summary{
+display:flex;
+align-items:center;
+gap:4px;
+list-style:none
+}
+.bp-summary::-webkit-details-marker{
+display:none
+}
+.bp-summary:after{
+content:'▾';
+margin-left:auto;
+color:#d4af67
+}
+.bp-details[open]>.bp-summary:after{
+content:'▴'
+}
+.bp-edit{
+border-bottom:1px solid #514630;
+padding-bottom:12px;
+margin-bottom:12px
+}
+.bp-status{
+margin-left:auto;
+font-size:12px
+}
+.bp-year{
+display:inline-block;
+width:13px;
+height:13px;
+background:#9933dd;
+border-radius:50%;
+margin-right:5px
+}
+`;
+
+function dot(p,l){
+const d=el('span',null,p);
+d.className='bp-dot';
+d.style.background=
+`linear-gradient(90deg,${l[1]} 50%,${l[2]} 50%)`;
+return d;
+}
+
+function button(p,s,fn){
+const b=el('button',s,p);
+b.type='button';
+b.onclick=fn;
+return b;
+}
+
+function field(p,title,value,opts){
+const l=el('label',title,p);
+const i=el(opts?'select':'input',null,l);
+
+if(opts){
+opts.forEach(([v,t])=>{
+el('option',t,i).value=v;
+});
+}
+
+i.value=value??'';
+return i;
+}
+
+let opened=new Set();
+let year=2027;
+let mode='All';
+let last={};
+let search='';
+
+function planner(m){
+
+el('h2','Breeding Planner · 2026/27',m);
+el('small','Birds may appear in multiple breeding lines.',m);
+
+data.bloodPlanner.forEach((l,i)=>{
+
+const a=el('article',null,m);
+const d=el('details',null,a);
+d.className='bp-details';
+d.open=opened.has(i);
+
+d.ontoggle=()=>{
+if(d.open)opened.add(i);
+else opened.delete(i);
+};
+
+const s=el('summary',null,d);
+s.className='bp-summary';
+
+dot(s,lines[i]);
+el('strong',l.name,s);
+el('small',`${l.m.length} ♂ / ${l.f.length} ♀`,s);
+
+const g=el('div',null,d);
+g.className='bp-grid';
+
+for(const [k,title] of [
+['m','Cocks'],
+['f','Hens']
+]){
+const c=el('div',null,g);
+el('h3',title,c);
+
+l[k].forEach(b=>{
+const r=el('div',null,c);
+r.className='bp-bird';
+el('span',b.pair||'–',r).className='bp-pair';
+el('span',b.name,r);
+});
+}
+
+const e=el('details',null,d);
+el('summary','Edit line / birds',e);
+
+const n=field(e,'Line name',l.name);
+n.onchange=()=>{
+l.name=n.value.trim()||l.name;
+save();
+show(4);
+};
+
+for(const [k,title] of [
+['m','Cocks'],
+['f','Hens']
+]){
+
+el('h3',title,e);
+
+l[k].forEach((b,j)=>{
+
+const section=el('div',null,e);
+section.className='bp-edit';
+
+const x=field(section,'Bird description',b.name);
+const p=field(section,'Pairing number',b.pair);
+
+x.onchange=()=>{
+b.name=x.value;
+save();
+};
+
+p.onchange=()=>{
+b.pair=p.value;
+save();
+};
+
+button(section,'Remove',()=>{
+if(confirm('Remove this bird from this line?')){
+l[k].splice(j,1);
+save();
+show(4);
+}
+});
+
+const dest=field(section,'Move to line','',[
+['','Choose line'],
+...data.bloodPlanner.map((z,q)=>[
+String(q),z.name
+]).filter(([q])=>+q!==i)
+]);
+
+dest.onchange=()=>{
+if(dest.value!==''&&confirm('Move bird to selected line?')){
+data.bloodPlanner[+dest.value][k].push(b);
+l[k].splice(j,1);
+save();
+show(4);
+}
+};
+
+});
+
+button(e,'+ Add '+(k==='m'?'cock':'hen'),()=>{
+const name=prompt('Bird description');
+
+if(name?.trim()){
+const pair=prompt('Pairing number (optional)')||'';
+l[k].push({name:name.trim(),pair});
+save();
+show(4);
+}
+});
+
+}
+
+});
+
+}
+
+function palette(){
+return year===2026
+?historic
+:lines.map((l,i)=>[
+data.bloodPlanner[i].name,l[1],l[2]
+]);
+}
+
+function register(m){
+
+el('h2','Chick Register',m);
+
+const y=field(m,'Ring year',year,[
+[2027,'2027 · Purple'],
+[2026,'2026']
+]);
+
+y.onchange=()=>{
+year=+y.value;
+search='';
+last={};
+show(5);
+};
+
+const pal=palette();
+const rs=data.chickRegister.filter(r=>r.year===year);
+
+el('small','Register youngsters once independent.',m);
+
+const p=el('section',null,m);
+p.className='goldpanel';
+
+const surviving=rs.filter(r=>[
+'Alive','Sold'
+].includes(r.status)).length;
+
+el('strong',`${rs.length} registered · ${surviving} surviving`,p);
+
+el('p',`${rs.filter(r=>r.status==='Deceased').length} deceased · ${rs.filter(r=>r.status==='Uncertain').length} uncertain`,p);
+
+const a=el('details',null,m);
+el('summary','+ Add chick',a);
+
+function editor(parent,r){
+
+const f=el('div',null,parent);
+f.className='bp-form';
+
+const ring=field(f,'Ring number',r?.ring||'');
+ring.inputMode='numeric';
+
+const line=field(
+f,
+'Breeding line',
+r?.line??last.line??'',
+[
+['','Choose line'],
+...pal.map((l,i)=>[i,l[0]])
+]
+);
+
+const colourPreview=el('div',null,f);
+line.parentElement.after(colourPreview);
+
+function updateColour(){
+colourPreview.replaceChildren();
+if(line.value!==''){
+dot(colourPreview,pal[+line.value]);
+el('span',pal[+line.value][0],colourPreview);
+}
+}
+
+line.onchange=updateColour;
+updateColour();
+
+const desc=field(
+f,'Colour / mutation',r?.description||''
+);
+
+const father=field(
+f,'Father',r?.father??last.father??''
+);
+
+const mother=field(
+f,'Mother',r?.mother??last.mother??''
+);
+
+const status=field(
+f,'Status',r?.status||'Alive',
+['Alive','Sold','Deceased','Uncertain'].map(x=>[x,x])
+);
+
+button(f,'Save chick',()=>{
+
+const n=ring.value.trim();
+
+if(!/^\d+$/.test(n)||+n<1||
+line.value===''||!desc.value.trim()){
+alert('Enter ring number, line and colour / mutation.');
+return;
+}
+
+if(rs.some(x=>x!==r&&+x.ring===+n)){
+alert('Ring number already registered for this year.');
+return;
+}
+
+const v={
+year,
+ring:String(+n),
+line:+line.value,
+description:desc.value.trim(),
+father:father.value,
+mother:mother.value,
+status:status.value
+};
+
+if(r)Object.assign(r,v);
+else data.chickRegister.push(v);
+
+last=v;
+save();
+show(5);
+
+if(!r){
+document.querySelector('#main details').open=true;
+}
+
+}).className='bp-gold';
+
+if(r){
+button(f,'Delete record',()=>{
+if(confirm('Permanently delete this chick record?')){
+data.chickRegister.splice(
+data.chickRegister.indexOf(r),1
+);
+save();
+show(5);
+}
+});
+}
+
+}
+
+editor(a);
+
+const chart=el('section',null,m);
+chart.className='goldpanel';
+
+el('h3','Chicks by bloodline',chart);
+
+const filter=field(chart,'Count',mode,[
+['All','Total registered'],
+['Surviving','Surviving'],
+['Deceased','Deceased']
+]);
+
+filter.onchange=()=>{
+mode=filter.value;
+show(5);
+};
+
+const counts=pal.map((_,i)=>
+rs.filter(r=>
+r.line===i&&(
+mode==='All'||
+(mode==='Surviving'
+?['Alive','Sold'].includes(r.status)
+:r.status==='Deceased')
+)
+).length
+);
+
+const max=Math.max(1,...counts);
+
+pal.forEach((l,i)=>{
+
+const row=el('div',null,chart);
+row.className='bp-line';
+
+dot(row,l);
+el('span',l[0],row);
+
+const t=el('div',null,row);
+t.className='bp-track';
+
+const b=el('div',null,t);
+b.className='bp-fill';
+b.style.width=counts[i]/max*100+'%';
+
+el('span',String(counts[i]),row);
+
+});
+
+const total=el('div',null,chart);
+total.className='goldline';
+
+el('span','Total',total);
+el('strong',String(counts.reduce((a,b)=>a+b,0)),total);
+
+const q=field(m,'Search register',search);
+q.placeholder='Ring number, line or parentage';
+
+const list=el('div',null,m);
+
+function render(){
+
+list.replaceChildren();
+
+rs.filter(r=>[
+r.ring,
+r.ring.padStart(3,'0'),
+r.description,
+r.father,
+r.mother,
+pal[r.line]?.[0],
+r.status
+].join(' ').toLowerCase().includes(search.toLowerCase()))
+
+.sort((a,b)=>+a.ring-+b.ring)
+
+.forEach(r=>{
+
+const card=el('article',null,list);
+const head=el('div',null,card);
+head.className='row';
+
+dot(head,pal[r.line]);
+
+if(year===2027){
+el('span',null,head).className='bp-year';
+}
+
+el('strong',r.ring.padStart(3,'0'),head);
+
+const status=el('small',r.status,head);
+status.className='bp-status';
+
+status.style.color=
+r.status==='Deceased'?'#dc7777':
+r.status==='Uncertain'?'#d4af67':
+'#81bd88';
+
+el('small',pal[r.line][0],card);
+el('p',r.description,card);
+
+if(r.father||r.mother){
+el('small',[
+r.father,r.mother
+].filter(Boolean).join(' × '),card);
+}
+
+const d=el('details',null,card);
+el('summary','Edit chick',d);
+
+editor(d,r);
+
+});
+
+}
+
+q.oninput=()=>{
+search=q.value;
+render();
+};
+
+render();
+
+}
+
+show=function(t){
+
+if(t!==4&&t!==5){
+previous(t);
+return;
+}
+
+tab=t;
+init();
+
+const m=document.querySelector('#main');
+m.replaceChildren();
+
+if(t===4)planner(m);
+else register(m);
+
+};
+
+init();
+
+const nav=document.querySelector('nav');
+
+button(nav,'Breeding Planner',()=>show(4));
+button(nav,'Chick Register',()=>show(5));
+
+})();
+</script>
