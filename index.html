@@ -1561,3 +1561,63 @@ show=function(t){
 show(tab);
 })();
 </script>
+<script>
+(function(){
+const previous=show;
+
+show=function(t){
+  previous(t);
+
+  if(t!==0&&t!==1)return;
+
+  const p=document.querySelector('#main .goldpanel');
+  if(!p)return;
+
+  const rows=Object.entries(data.cages)
+    .filter(([n])=>+n>=34&&+n<=65)
+    .map(([n,r])=>r);
+
+  const available=rows.filter(r=>
+    r.status==='Sitting'&&r.type==='Dummy'
+  ).length;
+
+  const sitting=rows.filter(r=>
+    r.status==='Sitting'&&r.type!=='Dummy'
+  ).length;
+
+  const chicks=rows.filter(r=>
+    r.status==='Chicks'
+  ).length;
+
+  const grid=p.querySelector('.goldgrid');
+  if(!grid)return;
+
+  grid.replaceChildren();
+
+  for(const [label,count] of [
+    ['Available',available],
+    ['Sitting',sitting],
+    ['Rearing chicks',chicks]
+  ]){
+    const tile=el('div',null,grid);
+    tile.className='goldtile';
+    el('strong',String(count),tile);
+    el('small',label,tile);
+  }
+
+  for(const h of p.querySelectorAll('h3')){
+    if(h.textContent==='Available foster pairs'){
+      h.textContent='Ready on dummy eggs';
+    }
+  }
+
+  for(const row of p.querySelectorAll('.goldline')){
+    if(row.querySelector('span')?.textContent==='Total pairs sitting real eggs'){
+      row.remove();
+    }
+  }
+};
+
+show(tab);
+})();
+</script>
