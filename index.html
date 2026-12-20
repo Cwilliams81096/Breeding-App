@@ -1487,3 +1487,77 @@ button(nav,'Chick Register',()=>show(5));
 
 })();
 </script>
+<script>
+(function(){
+const nav=document.querySelector('nav');
+const previous=show;
+
+const settings=document.createElement('button');
+settings.textContent='⚙ Settings';
+
+const menu=document.createElement('div');
+menu.style.cssText='display:none;width:100%;padding:8px 0;';
+
+for(const b of [...nav.querySelectorAll('button')]){
+  if(/backup|restore|paste records/i.test(b.textContent)){
+    menu.append(b);
+  }
+}
+
+nav.append(settings,menu);
+
+settings.onclick=()=>{
+  menu.style.display=menu.style.display==='none'?'flex':'none';
+  menu.style.gap='6px';
+  menu.style.flexWrap='wrap';
+};
+
+show=function(t){
+  previous(t);
+  menu.style.display='none';
+
+  if(t!==0&&t!==1)return;
+
+  const m=document.querySelector('#main');
+  const search=document.createElement('form');
+
+  search.style.cssText='display:flex;gap:8px;margin:12px 0;';
+
+  const input=document.createElement('input');
+  input.type='number';
+  input.min=1;
+  input.max=65;
+  input.placeholder='Find cage (1–65)';
+  input.style.flex='1';
+
+  const button=document.createElement('button');
+  button.textContent='Find';
+  button.type='submit';
+
+  search.append(input,button);
+  m.prepend(search);
+
+  search.onsubmit=e=>{
+    e.preventDefault();
+    const n=Number(input.value);
+
+    if(!Number.isInteger(n)||n<1||n>65)return;
+
+    const target=n<=33?0:1;
+
+    if(tab!==target)show(target);
+
+    const cage=[...document.querySelectorAll('#main article')]
+    .find(a=>Number(a.querySelector('strong')?.textContent)===n);
+
+    if(cage){
+      cage.scrollIntoView({behavior:'smooth',block:'center'});
+      cage.style.outline='2px solid #d4af67';
+      setTimeout(()=>cage.style.outline='',2000);
+    }
+  };
+};
+
+show(tab);
+})();
+</script>
