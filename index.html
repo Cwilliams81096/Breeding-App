@@ -1621,3 +1621,129 @@ show=function(t){
 show(tab);
 })();
 </script>
+<script>
+(function(){
+const previous=show;
+
+function add(s,n){
+  if(!s)return '';
+  const d=new Date(s+'T12:00:00');
+  if(isNaN(d.getTime()))return '';
+  d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+
+    String(d.getMonth()+1).padStart(2,'0')+'-'+
+    String(d.getDate()).padStart(2,'0');
+}
+
+function fmt(s){
+  return s?new Date(s+'T12:00:00')
+    .toLocaleDateString('en-GB',{
+      day:'numeric',month:'short'
+    }):'Not recorded';
+}
+
+show=function(t){
+  previous(t);
+
+  if(t!==0&&t!==1)return;
+
+  const m=document.querySelector('#main');
+  const p=m.querySelector('.goldpanel,.bgpanel');
+  if(!p)return;
+
+  const now=new Date(Date.now()-
+    new Date().getTimezoneOffset()*60000)
+    .toISOString().slice(0,10);
+
+  const rows=Object.entries(data.cages)
+    .filter(([n,r])=>+n>=34&&+n<=65
+      &&r.type!=='Dummy'
+      &&['Sitting','Chicks'].includes(r.status));
+
+  const courses=rows.map(([n,r])=>({
+    n:+n,
+    start:add(r.start,12),
+    end:r.status==='Chicks'?add(r.hatch,7):'',
+    status:r.status
+  })).sort((a,b)=>a.n-b.n);
+
+  const starts=courses.filter(c=>c.start===now
+    &&(!c.end||c.end>now));
+
+  const active=courses.filter(c=>c.start
+    &&c.start<now
+    &&(!c.end||c.end>now));
+
+  const finals=courses.filter(c=>c.end===now);
+
+  const heading=[...p.querySelectorAll('h3')]
+    .find(h=>/^(Gould|Gold) Mix/.test(h.textContent));
+
+  if(heading){
+    let next=heading.nextElementSibling;
+
+    while(next&&next.tagName!=='H3'){
+      const remove=next;
+      next=next.nextElementSibling;
+      remove.remove();
+    }
+
+    heading.textContent='Gould Mix / Nido-Cure — '+
+      (starts.length+active.length+finals.length)+' pairs';
+
+    for(const [label,list] of [
+      ['Start today',starts],
+      ['Currently receiving',active],
+      ['Final dose',finals]
+    ]){
+      const row=el('div',null);
+      row.className='goldline bgline';
+
+      el('span',label+' ('+list.length+')',row);
+
+      const ids=el('strong',
+        list.map(c=>c.n).join(', ')||'None',row);
+
+      ids.style.color='#d4af67';
+      p.insertBefore(row,next);
+    }
+
+    const missing=courses.filter(c=>!c.start
+      ||(c.status==='Chicks'&&!c.end)
+      ||(c.end&&c.start>c.end));
+
+    if(missing.length){
+      const warning=el('small',
+        'Check missing or inconsistent dates: '+
+        missing.map(c=>c.n).join(', '));
+
+      warning.style.color='#e5b96c';
+      p.insertBefore(warning,next);
+    }
+  }
+
+  if(t!==1)return;
+
+  for(const a of m.querySelectorAll('article')){
+    const n=Number(a.querySelector('strong')?.textContent);
+    const c=courses.find(c=>c.n===n);
+    if(!c)continue;
+
+    for(const s of a.querySelectorAll('small')){
+      if(/(Gould|Gold) Mix(?: \/ Nido-Cure)?:/.test(s.textContent)){
+
+        const prefix=s.textContent.includes(' | ')
+          ?s.textContent.split(' | ')[0]+' | ':'';
+
+        const end=c.end?fmt(c.end):'Hatch date pending';
+
+        s.textContent=prefix+'Gould Mix / Nido-Cure: '+
+          fmt(c.start)+' – '+end;
+      }
+    }
+  }
+};
+
+show(tab);
+})();
+</script>
